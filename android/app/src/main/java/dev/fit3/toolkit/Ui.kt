@@ -117,7 +117,7 @@ fun Notice(tone: Tone, title: String, modifier: Modifier = Modifier, action: (@C
 
 // ---- the bottom bar: where the thumb is
 
-/** The three tab icons, drawn (Setup: a checklist, Apps: four tiles, Debug: angle brackets) */
+/** The four tab icons, drawn (Setup: a checklist, Apps: four tiles, Notes: a page with lines, Debug: angle brackets) */
 @Composable
 fun NavIcon(index: Int, selected: Boolean) {
     val col = LocalContentColor.current
@@ -126,6 +126,10 @@ fun NavIcon(index: Int, selected: Boolean) {
         when (index) {
             0 -> for (k in 0..2) { val y = u * (.22f + .28f * k); drawCircle(col, w * .8f, Offset(u * .16f, y)); drawLine(col, Offset(u * .38f, y), Offset(u * .88f, y), w, cap) }
             1 -> for (k in 0..3) { val x = u * (.12f + .42f * (k % 2)); val y = u * (.12f + .42f * (k / 2)); drawRoundRect(col, Offset(x, y), androidx.compose.ui.geometry.Size(u * .34f, u * .34f), androidx.compose.ui.geometry.CornerRadius(w), style = if (selected) androidx.compose.ui.graphics.drawscope.Fill else Stroke(w)) }
+            2 -> {
+                drawRoundRect(col, Offset(u * .18f, u * .12f), androidx.compose.ui.geometry.Size(u * .64f, u * .76f), androidx.compose.ui.geometry.CornerRadius(w), style = Stroke(w))
+                for (k in 0..2) { val y = u * (.34f + .16f * k); drawLine(col, Offset(u * .32f, y), Offset(u * .68f, y), w, cap) }
+            }
             else -> {
                 drawLine(col, Offset(u * .32f, u * .25f), Offset(u * .1f, u * .5f), w, cap); drawLine(col, Offset(u * .1f, u * .5f), Offset(u * .32f, u * .75f), w, cap)
                 drawLine(col, Offset(u * .68f, u * .25f), Offset(u * .9f, u * .5f), w, cap); drawLine(col, Offset(u * .9f, u * .5f), Offset(u * .68f, u * .75f), w, cap)

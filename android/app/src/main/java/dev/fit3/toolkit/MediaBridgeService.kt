@@ -145,12 +145,27 @@ class MediaBridgeService : Service() {
                     scanConnectedAudioDevices()
                     refreshSessions()
                     updateMediaState(forcePush = true)
+                    pushNotesNotification(this)
                 }
                 return START_STICKY
             }
             ACTION_CMD -> {
+                if (!status.value.running) {
+                    val fgNotif = buildForegroundNotification()
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        startForeground(
+                            NOTIF_ID_FG,
+                            fgNotif,
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                        )
+                    } else {
+                        startForeground(NOTIF_ID_FG, fgNotif)
+                    }
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                }
                 val cmd = intent.getStringExtra(EXTRA_CMD)
                 if (!cmd.isNullOrEmpty()) executeCommand(cmd)
+                if (!status.value.running) stopSelf()
                 return START_STICKY
             }
             else -> startBridge()
@@ -181,6 +196,7 @@ class MediaBridgeService : Service() {
         handler.removeCallbacks(periodicSync)
         handler.postDelayed(periodicSync, SYNC_INTERVAL_MS)
         updateMediaState(forcePush = true)
+        pushNotesNotification(this)
     }
 
     private fun stopBridge() {
@@ -342,6 +358,7 @@ class MediaBridgeService : Service() {
 
     private fun executeCommand(cmd: String) {
         status.value = status.value.copy(lastCommand = cmd)
+        if (handleNotesCommand(this, cmd)) return
         val c = activeController
         val controls = c?.transportControls
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -479,6 +496,7 @@ class MediaBridgeService : Service() {
         private const val CH_BRIDGE = "media_bridge"
         private const val NOTIF_ID_FG = 1001
         private const val NOTIF_ID_BRIDGE = 1002
+        const val NOTIF_ID_NOTES = 1003
         private const val SYNC_INTERVAL_MS = 10_000L
 
         private const val ACTION_BATTERY_LEVEL_CHANGED = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
@@ -511,6 +529,61 @@ class MediaBridgeService : Service() {
         fun refreshFromListener(ctx: Context) {
             status.value = status.value.copy(listenerEnabled = MediaBridgeNotificationListener.isEnabled(ctx))
             if (status.value.running) syncNow(ctx)
+        }
+
+        fun syncNotes(ctx: Context) {
+            pushNotesNotification(ctx)
+        }
+
+        fun isNotesCommand(cmd: String): Boolean =
+            cmd == "N+" || cmd == "N-" || cmd == "P+" || cmd == "P-" || cmd == "DEL" || cmd.startsWith("NEW|")
+
+        fun handleNotesCommand(ctx: Context, cmd: String): Boolean {
+            when {
+                cmd == "N+" -> NotesStore.nextNote(ctx)
+                cmd == "N-" -> NotesStore.prevNote(ctx)
+                cmd == "P+" -> NotesStore.nextPage(ctx)
+                cmd == "P-" -> NotesStore.prevPage(ctx)
+                cmd == "DEL" -> NotesStore.deleteCurrent(ctx)
+                cmd.startsWith("NEW|") -> NotesStore.createFromWatch(ctx, cmd.removePrefix("NEW|"))
+                else -> return false
+            }
+            status.value = status.value.copy(lastCommand = cmd)
+            pushNotesNotification(ctx)
+            return true
+        }
+
+        fun pushNotesNotification(ctx: Context) {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(
+                NotificationChannel(CH_BRIDGE, ctx.getString(R.string.bridge_data_channel), NotificationManager.IMPORTANCE_LOW).apply {
+                    setShowBadge(false)
+                }
+            )
+            val st = NotesStore.ensureLoaded(ctx)
+            val (hdr, body) = NotesStore.formatWirePayload(st)
+
+            val replyIntent = Intent(ctx, MediaReplyReceiver::class.java)
+            val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            val replyPi = PendingIntent.getBroadcast(ctx, 101, replyIntent, piFlags)
+            val remoteInput = RemoteInput.Builder(KEY_CMD).setLabel("Cmd").build()
+            val action = Notification.Action.Builder(
+                Icon.createWithResource(ctx, android.R.drawable.ic_menu_edit),
+                "Cmd",
+                replyPi
+            ).addRemoteInput(remoteInput).build()
+
+            val n = Notification.Builder(ctx, CH_BRIDGE)
+                .setSmallIcon(android.R.drawable.ic_menu_edit)
+                .setContentTitle(hdr)
+                .setContentText(body)
+                .setOnlyAlertOnce(true)
+                .setOngoing(false)
+                .setSortKey("zn")
+                .addAction(action)
+                .build()
+
+            nm.notify(NOTIF_ID_NOTES, n)
         }
 
         internal fun sanitizeAscii(input: String): String {

@@ -32,7 +32,7 @@ def display_languages():
     return sorted(out, key=lambda x: x["name"])
 
 
-APPS = [("tennis", "tennis.c"), ("counter", "counter.c"), ("dice", "dice.c"), ("mars", "mars.c"), ("music_remote", "music_remote.c")]
+APPS = [("tennis", "tennis.c"), ("counter", "counter.c"), ("dice", "dice.c"), ("mars", "mars.c"), ("music_remote", "music_remote.c"), ("notes", "notes.c")]
 
 
 def build(out, kb_font=None):

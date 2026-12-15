@@ -11,6 +11,10 @@ class MediaReplyReceiver : BroadcastReceiver() {
         val cmd = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(MediaBridgeService.KEY_CMD)?.toString()?.trim()
             ?: return
         if (cmd.isEmpty()) return
-        MediaBridgeService.dispatchCommand(context, cmd)
+        if (MediaBridgeService.isNotesCommand(cmd) && !MediaBridgeService.status.value.running) {
+            MediaBridgeService.handleNotesCommand(context, cmd)
+        } else {
+            MediaBridgeService.dispatchCommand(context, cmd)
+        }
     }
 }

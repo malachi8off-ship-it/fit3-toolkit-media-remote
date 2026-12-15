@@ -37,6 +37,7 @@ The Galaxy Fit3 has no SDK and no way to install apps. **fit3-toolkit puts your 
 - **Reply keyboard** (a firmware patch, not an app): a *Write reply* row on the page of quick replies of a notification opens a keyboard, QWERTY or T9 multi-tap, with the letters of your language; the text goes to the phone as the reply. Layouts for 24 Latin-script languages, chosen at build time and followed from the watch's system language. [docs/replies.md](docs/replies.md)
 - **Demo apps** you can use or copy: *Tennis Score*, *Counter*, *Dice*, *Mars Production*. Each can be built into the firmware or installed later.
 - **Media Remote + Earbud Battery** (fork addition): control phone playback, scrub the timeline, adjust volume, and view connected Bluetooth earbud battery % from the watch without modifying firmware. [Media Remote](#media-remote--earbud-battery)
+- **Two-Way Notes & On-Watch Keyboard** (fork addition): create, edit, reorder, and delete notes in Fit3 Toolkit, browse paginated notes on the watch, and type new notes directly from the Galaxy Fit 3. [Two-Way Notes & On-Watch Keyboard](#two-way-notes--on-watch-keyboard)
 - **Developer tools** (command line): build and validate firmware packages, flash them, install apps from a PC, an emulator that runs the real firmware's functions on your PC, decoders for the watch's fonts and images.
 
 Tested on one SM-R390 with firmware **R390XXU0AZA3** only; the build refuses anything else. **Your watch must be on exactly this version** (check: band Settings > About band > Software information, or Galaxy Wearable > Band settings > About band > Software information; details in [docs/howto.md](docs/howto.md#check-your-firmware-version)). What was actually seen on a watch: [docs/status.md](docs/status.md).
@@ -78,6 +79,14 @@ This fork adds a standalone `.f3x` watch app ([`src/watch/apps/music_remote.c`](
    - In Android Settings, grant **Do Not Disturb access** to Fit3 Toolkit (`ACCESS_NOTIFICATION_POLICY`).
    - In App Info → Battery / Permissions (Vivo settings), allow **Background power consumption / Autostart** and **Display pop-up windows while running in background** (for `VolumeProxyActivity` speaker volume fallback), and **lock Fit3 Toolkit in Recent Apps**.
 5. **Start the bridge:** Toggle **Run Media Bridge** on in Fit3 Toolkit's **Apps** tab, then open **Media Remote** in the watch's Application Hub.
+
+## Two-Way Notes & On-Watch Keyboard
+
+This fork also adds two-way Notes synced between Fit3 Toolkit and a standalone watch app ([`src/watch/apps/notes.c`](src/watch/apps/notes.c), prebuilt at [`releases/notes.f3x`](releases/notes.f3x)):
+
+- **Notes tab in Fit3 Toolkit:** Create, edit, reorder, select, and delete notes in the Android app ([`Notes.kt`](android/app/src/main/java/dev/fit3/toolkit/Notes.kt)), persisted locally in `SharedPreferences` JSON.
+- **`F3N|` silent notification bridge & pagination:** [`MediaBridgeService.kt`](android/app/src/main/java/dev/fit3/toolkit/MediaBridgeService.kt) posts/updates a silent bridge notification (`NOTIF_ID = 1003`, `setOnlyAlertOnce(true)`) with title `F3N|<index>|<total>|<page>/<pages>|<note_title>` and automatically splits note bodies into ~240-character pages so Samsung's Fit3 Plugin never truncates them.
+- **On-watch reading, navigation & keyboard:** `notes.f3x` scans active notices via `0x2c0eb840` / `0x2c0ed1f8`, displays the current note and page, and sends `N-`/`N+` (note), `P-`/`P+` (page), and `DEL` (delete) commands via `0x2c112f58`. Tapping **+ New** opens an on-watch QWERTY / T9 multi-tap keyboard (reusing the layout and multi-tap logic from [`kbd.c`](src/watch/kbd.c)) to type a note on the Galaxy Fit 3 and dispatch `NEW|<typed_text>` back to the phone.
 
 ## Command line: for advanced users and development
 

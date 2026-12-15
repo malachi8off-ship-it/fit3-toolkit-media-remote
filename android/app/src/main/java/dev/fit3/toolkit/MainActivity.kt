@@ -59,7 +59,7 @@ fun App() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var addr by remember { mutableStateOf(prefs(ctx).getString("addr", "") ?: "") }
-    val tabs = listOf(R.string.tab_setup, R.string.tab_apps, R.string.tab_debug)
+    val tabs = listOf(R.string.tab_setup, R.string.tab_apps, R.string.tab_notes, R.string.tab_debug)
     val busy by Ops.busy.collectAsState(); val state by Ops.state.collectAsState(); val prog by Ops.progress.collectAsState()
     val ok = ADDR_RE.matches(addr); val setAddr = { a: String -> addr = a; prefs(ctx).edit().putString("addr", a).apply() }
     val up by Updater.state.collectAsState()
@@ -74,16 +74,17 @@ fun App() {
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = MAX_WIDTH).fillMaxSize()) {
-                (up as? UpState.Available)?.let { a -> if (tab != 2) Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Notice(Tone.Info, stringResource(R.string.upd_banner, a.info.version), action = { TextButton({ tab = 2 }) { Text(stringResource(R.string.upd_banner_go)) } })
+                (up as? UpState.Available)?.let { a -> if (tab != 3) Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Notice(Tone.Info, stringResource(R.string.upd_banner, a.info.version), action = { TextButton({ tab = 3 }) { Text(stringResource(R.string.upd_banner_go)) } })
                 } }
                 if (state is OpState.Running || state is OpState.Failed) Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    StatusCard(state, prog, onDismiss = { Ops.state.value = OpState.Idle }, onDetails = { tab = 2 })
+                    StatusCard(state, prog, onDismiss = { Ops.state.value = OpState.Idle }, onDetails = { tab = 3 })
                 }
                 if (tab == 0) Setup(addr, setAddr, ok, busy)          // the wizard has its own scrolling area and a bar of buttons below it
                 else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (tab) {
                         1 -> Apps(addr, setAddr, ok, busy) { picking = true }
+                        2 -> Notes()
                         else -> Debug(addr, setAddr, ok, busy)
                     }
                 }

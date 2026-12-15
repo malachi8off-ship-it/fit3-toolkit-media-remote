@@ -20,7 +20,8 @@ KINDS = {"tennis": ((46, 128, 222), (30, 93, 182)),     # court blue
          "counter": ((250, 168, 44), (226, 118, 22)),   # orange
          "dice": ((154, 104, 232), (104, 60, 190)),     # purple
          "mars": ((214, 96, 52), (150, 52, 30)),        # rust red
-         "music_remote": ((232, 68, 124), (172, 34, 86))}  # rose-magenta
+         "music_remote": ((232, 68, 124), (172, 34, 86)),  # rose-magenta
+         "notes": ((236, 184, 42), (188, 132, 18))}     # warm amber-gold
 WHITE = (255, 255, 255)
 
 
@@ -77,7 +78,14 @@ def _glyph_music_remote(x, y, rgb):
     return np.where(m[..., None], np.array(WHITE, float), rgb)
 
 
-GLYPHS = {"mars": _glyph_mars, "tennis": _glyph_tennis, "hub": _glyph_hub, "counter": _glyph_counter, "dice": _glyph_dice, "music_remote": _glyph_music_remote}
+def _glyph_notes(x, y, rgb):
+    page = _rr(x, y, 32, 32, 14.0, 17.5, 4.0)
+    rgb = np.where(page[..., None], np.array(WHITE, float), rgb)
+    lines = _rr(x, y, 32, 23.0, 8.5, 1.6, 0.8) | _rr(x, y, 32, 31.0, 8.5, 1.6, 0.8) | _rr(x, y, 29.0, 39.0, 5.5, 1.6, 0.8)
+    return np.where(lines[..., None], np.array(KINDS["notes"][1], float), rgb)
+
+
+GLYPHS = {"mars": _glyph_mars, "tennis": _glyph_tennis, "hub": _glyph_hub, "counter": _glyph_counter, "dice": _glyph_dice, "music_remote": _glyph_music_remote, "notes": _glyph_notes}
 
 
 def draw(kind="tennis", size=SIZE):
