@@ -6,7 +6,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- the optional "Download" button of the stock package (after the user agreed in a dialog) and the update check of the Debug tab (a button, or a switch that is off by default) -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -21,9 +23,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".VolumeProxyActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.update" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
         </provider>
         <service android:name=".OpService" android:exported="false" android:foregroundServiceType="connectedDevice" />
+        <service android:name=".MediaBridgeService" android:exported="false" android:foregroundServiceType="connectedDevice|mediaPlayback" />
+        <service
+            android:name=".MediaBridgeNotificationListener"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".MediaReplyReceiver" android:exported="false" />
     </application>
 </manifest>

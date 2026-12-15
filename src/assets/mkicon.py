@@ -19,7 +19,8 @@ KINDS = {"tennis": ((46, 128, 222), (30, 93, 182)),     # court blue
          "hub": ((64, 196, 150), (28, 140, 108)),       # green
          "counter": ((250, 168, 44), (226, 118, 22)),   # orange
          "dice": ((154, 104, 232), (104, 60, 190)),     # purple
-         "mars": ((214, 96, 52), (150, 52, 30))}        # rust red
+         "mars": ((214, 96, 52), (150, 52, 30)),        # rust red
+         "music_remote": ((232, 68, 124), (172, 34, 86))}  # rose-magenta
 WHITE = (255, 255, 255)
 
 
@@ -64,7 +65,19 @@ def _glyph_mars(x, y, rgb):
     return np.where(patch[..., None], np.array((86, 190, 98), float), rgb)
 
 
-GLYPHS = {"mars": _glyph_mars, "tennis": _glyph_tennis, "hub": _glyph_hub, "counter": _glyph_counter, "dice": _glyph_dice}
+def _glyph_music_remote(x, y, rgb):
+    # Beamed eighth note: two noteheads, two stems, and a slightly tilted top beam
+    head1 = ((x - 23.0) ** 2 + (y - 42.0) ** 2) <= 5.5 ** 2
+    head2 = ((x - 41.0) ** 2 + (y - 39.0) ** 2) <= 5.5 ** 2
+    stem1 = _rr(x, y, 26.5, 31.0, 2.0, 11.0, 1.0)
+    stem2 = _rr(x, y, 44.5, 28.0, 2.0, 11.0, 1.0)
+    beam_y = 20.0 - 3.0 * (x - 24.5) / 22.0
+    beam = (x >= 24.5) & (x <= 46.5) & (np.abs(y - beam_y) <= 2.6)
+    m = head1 | head2 | stem1 | stem2 | beam
+    return np.where(m[..., None], np.array(WHITE, float), rgb)
+
+
+GLYPHS = {"mars": _glyph_mars, "tennis": _glyph_tennis, "hub": _glyph_hub, "counter": _glyph_counter, "dice": _glyph_dice, "music_remote": _glyph_music_remote}
 
 
 def draw(kind="tennis", size=SIZE):

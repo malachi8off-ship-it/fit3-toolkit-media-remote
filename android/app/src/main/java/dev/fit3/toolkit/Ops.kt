@@ -98,7 +98,7 @@ object Ops {
     } catch (_: Exception) { null }
     /** the example apps carried in the APK */
     fun bundledApps(ctx: Context): List<BundledApp> = try {
-        val info = mapOf("tennis" to ("Tennis Score" to R.string.app_tennis), "counter" to ("Counter" to R.string.app_counter), "dice" to ("Dice" to R.string.app_dice), "mars" to ("Mars Production" to R.string.app_mars))
+        val info = mapOf("tennis" to ("Tennis Score" to R.string.app_tennis), "counter" to ("Counter" to R.string.app_counter), "dice" to ("Dice" to R.string.app_dice), "mars" to ("Mars Production" to R.string.app_mars), "music_remote" to ("Media Remote" to R.string.app_music_remote))
         (ctx.assets.list("apps") ?: emptyArray()).sorted().map { f -> val (n, d) = info[f.removeSuffix(".f3x")] ?: (f to 0); BundledApp("apps/$f", n, d) }
     } catch (_: Exception) { emptyList() }
     fun readAsset(ctx: Context, path: String): ByteArray = ctx.assets.open(path).use { it.readBytes() }

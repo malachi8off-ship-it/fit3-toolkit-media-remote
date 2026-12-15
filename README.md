@@ -36,6 +36,7 @@ The Galaxy Fit3 has no SDK and no way to install apps. **fit3-toolkit puts your 
 - **Install apps without flashing**: from the app's Apps tab (one tap for the examples, or any `.f3x` file); the files go to the watch over Bluetooth in about a second. A long press on an app's row opens a sheet: move it up or down in the list, or remove it.
 - **Reply keyboard** (a firmware patch, not an app): a *Write reply* row on the page of quick replies of a notification opens a keyboard, QWERTY or T9 multi-tap, with the letters of your language; the text goes to the phone as the reply. Layouts for 24 Latin-script languages, chosen at build time and followed from the watch's system language. [docs/replies.md](docs/replies.md)
 - **Demo apps** you can use or copy: *Tennis Score*, *Counter*, *Dice*, *Mars Production*. Each can be built into the firmware or installed later.
+- **Media Remote + Earbud Battery** (fork addition): control phone playback, scrub the timeline, adjust volume, and view connected Bluetooth earbud battery % from the watch without modifying firmware. [Media Remote](#media-remote--earbud-battery)
 - **Developer tools** (command line): build and validate firmware packages, flash them, install apps from a PC, an emulator that runs the real firmware's functions on your PC, decoders for the watch's fonts and images.
 
 Tested on one SM-R390 with firmware **R390XXU0AZA3** only; the build refuses anything else. **Your watch must be on exactly this version** (check: band Settings > About band > Software information, or Galaxy Wearable > Band settings > About band > Software information; details in [docs/howto.md](docs/howto.md#check-your-firmware-version)). What was actually seen on a watch: [docs/status.md](docs/status.md).
@@ -58,6 +59,25 @@ The app carries only our code: the loader, the icon and the example apps. **The 
 > [!IMPORTANT]
 > On a watch that has only ever run Samsung's firmware, the first flash needs a **factory reset**. The default package also carries two Bluetooth patches that let *anyone in range* connect to the watch
 > without pairing; the wizard can build the final package without them (installed apps keep working, but you cannot add more without a reset). Both are explained in [docs/howto.md](docs/howto.md).
+
+## Media Remote + Earbud Battery
+
+This fork adds a standalone `.f3x` watch app ([`src/watch/apps/music_remote.c`](src/watch/apps/music_remote.c)) and an Android companion bridge ([`MediaBridgeService.kt`](android/app/src/main/java/dev/fit3/toolkit/MediaBridgeService.kt)) that work together without flashing or modifying watch firmware:
+
+- **Two-way notification bridge (`F3M|` + `RemoteInput`):** The Android companion posts a single in-place notification (`setOnlyAlertOnce(true)`) with the clean song title/artist as the notification title and a compact `F3M|<play>|<pos_s>|<dur_s>|<bat>` payload in the subtext. The watch app scans active notice groups via `0x2c0eb840` / `0x2c0ed1f8` and sends control commands (`T`, `N`, `P`, `V+`, `V-`, `S:<sec>`, `R`) back to `MediaReplyReceiver` via `0x2c112f58`.
+- **Watch UI & scrubbing:** 256x402 LVGL interface with circular-scrolling song title and artist labels, local `MM:SS / MM:SS` time interpolation, a touch-draggable progress/seek bar with an expanded invisible hitbox (`FL_GESTURE_BUBBLE` cleared so horizontal dragging scrubs instead of triggering swipe-back), `|<` / `Play`/`Pause` / `>|` / `Vol -` / `Vol +` / `Sync` controls, and a top Bluetooth audio battery % badge (`ACTION_BATTERY_LEVEL_CHANGED` / `getBatteryLevel()`).
+- **Vivo OriginOS / Funtouch OS compatibility:** Handles OriginOS's 150-step `STREAM_MUSIC` volume scale (`step = maxOf(1, max / 15)` via `setStreamVolume`), declares `ACCESS_NOTIFICATION_POLICY` so Fit3 Toolkit appears in Android's Do Not Disturb access list, and falls back to a 1x1 translucent foreground [`VolumeProxyActivity`](android/app/src/main/java/dev/fit3/toolkit/VolumeProxyActivity.kt) when OriginOS blocks background service volume changes on the phone's internal speaker.
+
+### Media Remote Setup
+
+1. **Install the APK:** Install [`releases/fit3-toolkit-media-remote-debug.apk`](releases/fit3-toolkit-media-remote-debug.apk) on your Android phone.
+2. **Install the watch app:** Temporarily close Samsung Galaxy Wearable, open Fit3 Toolkit → **Apps** → **Choose a .f3x file**, and install [`releases/music_remote.f3x`](releases/music_remote.f3x) (or push from PC via `src/device/f3x_install.py`).
+3. **Enable the bridge in Galaxy Wearable:** Reconnect Galaxy Wearable and enable notifications for **Fit3 Toolkit** under Watch settings → Notifications → App notifications.
+4. **Grant phone permissions (Vivo OriginOS / Funtouch OS):**
+   - In Fit3 Toolkit → **Apps** → **Media Remote Bridge**, grant **Notification Access** so `MediaSessionManager` can read active media sessions.
+   - In Android Settings, grant **Do Not Disturb access** to Fit3 Toolkit (`ACCESS_NOTIFICATION_POLICY`).
+   - In App Info → Battery / Permissions (Vivo settings), allow **Background power consumption / Autostart** and **Display pop-up windows while running in background** (for `VolumeProxyActivity` speaker volume fallback), and **lock Fit3 Toolkit in Recent Apps**.
+5. **Start the bridge:** Toggle **Run Media Bridge** on in Fit3 Toolkit's **Apps** tab, then open **Media Remote** in the watch's Application Hub.
 
 ## Command line: for advanced users and development
 

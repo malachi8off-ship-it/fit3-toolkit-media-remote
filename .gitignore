@@ -1,13 +1,32 @@
 # generated or local
 /build/
 __pycache__/
+*.pyc
+.cxx/
+.venv/
+venv/
+android/.gradle/
+android/app/build/
+local.properties
 
 # firmware packages, the phone APK and Samsung assets pulled from a watch: not ours to redistribute
 /local/
+local/
+local/venv/
 *.bin
+*.tar
+*.md5
 *.apk
+*.f3x
 *.so
 *.res
+*.keystore
+*.jks
+
+# tracked release artifacts for this fork
+!releases/
+!releases/*.apk
+!releases/*.f3x
 
 # Samsung promotional images used for reference only
 /reference-images/

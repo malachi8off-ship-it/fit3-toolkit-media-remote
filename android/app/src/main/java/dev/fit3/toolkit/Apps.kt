@@ -1,6 +1,8 @@
 package dev.fit3.toolkit
 
+import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -13,6 +15,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /** an .f3x file the user picked: what it is called on the watch, the bytes, and a one-line description */
 private class Picked(val name: String, val data: ByteArray, val detail: String)
@@ -86,4 +91,77 @@ fun Apps(addr: String, setAddr: (String) -> Unit, ok: Boolean, busy: Boolean, on
 
     if (removing >= 0) AlertDialog({ removing = -1 }, title = { Text(stringResource(R.string.remove_title, slots.getOrNull(removing) ?: stringResource(R.string.remove_app))) }, text = { Text(stringResource(R.string.remove_body)) },
         confirmButton = { TextButton({ val s = removing; removing = -1; OpService.run(ctx) { Ops.remove(ctx, addr, s, slots.getOrNull(s)) } }) { Text(stringResource(R.string.remove)) } }, dismissButton = { TextButton({ removing = -1 }) { Text(stringResource(R.string.cancel)) } })
+
+    MediaBridgeSection()
+}
+
+@Composable
+private fun MediaBridgeSection() {
+    val ctx = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val bridge by MediaBridgeService.status.collectAsState()
+    var listenerOk by remember { mutableStateOf(MediaBridgeNotificationListener.isEnabled(ctx)) }
+
+    DisposableEffect(lifecycle) {
+        val obs = LifecycleEventObserver { _, ev ->
+            if (ev == Lifecycle.Event.ON_RESUME) {
+                listenerOk = MediaBridgeNotificationListener.isEnabled(ctx)
+                MediaBridgeService.refreshFromListener(ctx)
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+
+    Heading(stringResource(R.string.bridge_heading))
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SwitchRow(
+                title = stringResource(R.string.bridge_toggle),
+                checked = bridge.running,
+                onChange = { on -> if (on) MediaBridgeService.start(ctx) else MediaBridgeService.stop(ctx) },
+                caption = stringResource(R.string.bridge_toggle_caption)
+            )
+            if (!listenerOk) {
+                Notice(Tone.Warn, stringResource(R.string.bridge_notif_needed), action = {
+                    NoticeButton({ ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
+                        Text(stringResource(R.string.bridge_notif_btn))
+                    }
+                }) {
+                    Text(stringResource(R.string.bridge_notif_needed_body), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            val budText = when {
+                bridge.earbudName != null && bridge.earbudBattery in 0..100 -> "${bridge.earbudName} (${bridge.earbudBattery}%)"
+                bridge.earbudName != null -> "${bridge.earbudName} (--%)"
+                else -> stringResource(R.string.bridge_earbuds_none)
+            }
+            Text(stringResource(R.string.bridge_earbuds, budText), style = MaterialTheme.typography.bodySmall)
+            val mediaText = when {
+                bridge.title.isNotEmpty() -> {
+                    val state = if (bridge.playing) "Playing" else "Paused"
+                    val base = if (bridge.artist.isNotEmpty()) "${bridge.title} - ${bridge.artist}" else bridge.title
+                    "$state: $base"
+                }
+                else -> stringResource(R.string.bridge_media_none)
+            }
+            Text(stringResource(R.string.bridge_media, mediaText), style = MaterialTheme.typography.bodySmall, color = muted)
+            bridge.lastCommand?.let {
+                Text(stringResource(R.string.bridge_last_cmd, it), style = MaterialTheme.typography.labelSmall, color = muted)
+            }
+            bridge.lastError?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TonalButton({ MediaBridgeService.syncNow(ctx) }, Modifier.weight(1f), enabled = bridge.running) {
+                    Text(stringResource(R.string.bridge_sync_btn))
+                }
+                SecondaryButton({
+                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                }, Modifier.weight(1f)) {
+                    Text(stringResource(R.string.bridge_battery_btn))
+                }
+            }
+        }
+    }
 }
