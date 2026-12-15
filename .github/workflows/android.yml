@@ -33,7 +33,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi fonts-roboto
       - uses: android-actions/setup-android@v4
         with: { packages: 'platforms;android-35 build-tools;35.0.0' }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Tests (no watch needed)
         run: python3 -I android/tests/test_f3_android.py
